@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+reports/
+node_modules/
+.nuxt/
+.output/
+.data/
+build/
+dist/
+data/
+submission.md
+twenty_questions_game.pdf

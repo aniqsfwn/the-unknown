@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=The Unknown
+Comment=A first-person mystery: name what is in the chamber in twenty questions
+Exec=TheUnknown
+Icon=the-unknown
+Categories=Game;AdventureGame;
+Terminal=false
