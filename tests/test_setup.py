@@ -53,19 +53,39 @@ def test_first_run_is_needed_until_a_key_is_saved(checked):
 
 
 def test_saving_the_key_writes_settings_json_and_never_returns_the_key(checked):
-    response = client().put("/api/setup", json={"api_key": KEY, "model": "gpt-4o-mini", "skip_email": True})
+    response = client().put("/api/setup", json={"api_key": KEY, "model": "gpt-5.6-luna", "skip_email": True})
     assert response.status_code == 200, response.text
     assert KEY not in response.text
     assert response.json()["done"] is True and response.json()["key_hint"] == "…mnop"
-    assert checked == [{"provider": "openai", "model": "gpt-4o-mini", "api_key": KEY, "base_url": ""}]
+    assert checked == [{"provider": "openai", "model": "gpt-5.6-luna", "api_key": KEY, "base_url": ""}]
     stored = json.loads(settings.settings_file().read_text(encoding="utf-8"))
     assert KEY not in json.dumps(stored)
-    assert stored["LLM_PROVIDER"] == "openai" and stored["LLM_MODEL"] == "gpt-4o-mini"
+    assert stored["LLM_PROVIDER"] == "openai" and stored["LLM_MODEL"] == "gpt-5.6-luna"
     if os.name != "nt":
         assert settings.settings_file().stat().st_mode & 0o077 == 0
     settings.forget_saved()
-    assert settings.llm_settings() == {"provider": "openai", "model": "gpt-4o-mini", "api_key": KEY, "base_url": ""}
+    assert settings.llm_settings() == {"provider": "openai", "model": "gpt-5.6-luna", "api_key": KEY, "base_url": ""}
     assert KEY not in client().get("/api/setup").text
+
+
+def test_only_the_listed_models_can_be_saved(checked):
+    status = client().get("/api/setup").json()
+    assert [model["id"] for model in status["models"]] == ["gpt-6-luna", "gpt-5.6-luna", "gpt-4.1-mini"]
+    refused = client().put("/api/setup", json={"api_key": KEY, "model": "gpt-4o", "skip_email": True})
+    assert refused.status_code == 422 and refused.json()["detail"] == "Choose one of the listed models."
+    assert checked == []
+
+
+def test_a_saved_model_that_is_not_listed_falls_back_to_the_default(checked):
+    settings.save({"LLM_PROVIDER": "openai", "LLM_MODEL": "gpt-4o-mini", "LLM_API_KEY": KEY})
+    assert settings.llm_settings()["model"] == settings.DEFAULT_MODEL
+    assert client().get("/api/setup").json()["model"] == settings.DEFAULT_MODEL
+
+
+def test_a_developer_model_in_the_environment_is_kept(monkeypatch):
+    monkeypatch.setenv("LLM_MODEL", "any-model-for-testing")
+    monkeypatch.setenv("LLM_API_KEY", KEY)
+    assert settings.llm_settings()["model"] == "any-model-for-testing"
 
 
 def test_a_rejected_key_is_not_saved(monkeypatch):

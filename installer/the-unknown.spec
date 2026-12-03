@@ -12,7 +12,7 @@ if not (PAGE / "index.html").is_file():
 
 DEVELOPER_ONLY = {"twenty.play", "twenty.report"}
 hidden = collect_submodules("uvicorn") + [name for name in collect_submodules("twenty") if name not in DEVELOPER_ONLY] + [
-    "langchain_openai", "langchain_anthropic", "langchain_google_genai", "langchain_ollama",
+    "langchain_openai",
     "langgraph.checkpoint.sqlite", "tiktoken_ext", "tiktoken_ext.openai_public",
 ]
 

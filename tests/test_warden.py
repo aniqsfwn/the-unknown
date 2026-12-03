@@ -65,7 +65,7 @@ def user_id(store, client) -> int:
     return accounts.user_for_session(store.db, client.cookies.get(api.SESSION_COOKIE))["id"]
 
 
-def save_openai(client, key=KEY, model="gpt-test"):
+def save_openai(client, key=KEY, model="gpt-6-luna"):
     return client.put("/api/warden", json={"provider": "openai", "model": model, "api_key": key})
 
 
@@ -89,8 +89,8 @@ def test_a_saved_key_is_checked_locked_and_never_sent_back(store, checked):
     assert response.status_code == 200, response.text
     assert KEY not in response.text
     assert response.json()["mine"]["key_hint"] == "…mnop"
-    assert response.json()["active"] == {"label": "OpenAI · gpt-test", "practice": False, "source": "you"}
-    assert checked == [{"provider": "openai", "model": "gpt-test", "api_key": KEY, "base_url": ""}]
+    assert response.json()["active"] == {"label": "OpenAI · gpt-6-luna", "practice": False, "source": "you"}
+    assert checked == [{"provider": "openai", "model": "gpt-6-luna", "api_key": KEY, "base_url": ""}]
     stored = store.db.one("SELECT api_key FROM wardens")["api_key"]
     assert KEY not in stored
     assert stored.startswith("dpapi:" if os.name == "nt" else "plain:")
@@ -119,7 +119,7 @@ def test_each_player_questions_their_own_warden(store, checked, monkeypatch):
     answer = holmes.post(f"/api/games/{holmes_game}/ask", json={"text": "Is it made of metal?"})
     assert answer.status_code == 200, answer.text
     assert answer.json()["history"][-1]["text"] == "yes"
-    assert calls == [{"provider": "openai", "model": "gpt-test", "api_key": KEY, "base_url": ""}]
+    assert calls == [{"provider": "openai", "model": "gpt-6-luna", "api_key": KEY, "base_url": ""}]
     assert watson.post(f"/api/games/{watson_game}/ask", json={"text": "Is it made of metal?"}).status_code == 200
     assert len(calls) == 1
 
@@ -160,11 +160,13 @@ def test_the_hint_still_comes_when_the_service_fails(store, checked, monkeypatch
 def test_a_blank_key_keeps_the_saved_key_for_the_same_service(store, checked):
     client = player()
     save_openai(client)
-    assert save_openai(client, key="", model="gpt-other").status_code == 200
-    assert checked[-1]["api_key"] == KEY and checked[-1]["model"] == "gpt-other"
-    other = client.put("/api/warden", json={"provider": "anthropic", "model": "claude-test"})
-    assert other.status_code == 422
-    assert other.json()["detail"] == "Enter your Anthropic Claude API key."
+    assert save_openai(client, key="", model="gpt-4.1-mini").status_code == 200
+    assert checked[-1]["api_key"] == KEY and checked[-1]["model"] == "gpt-4.1-mini"
+    other = client.put("/api/warden", json={"provider": "practice"})
+    assert other.status_code == 200
+    again = client.put("/api/warden", json={"provider": "openai", "model": "gpt-6-luna"})
+    assert again.status_code == 422
+    assert again.json()["detail"] == "Enter your OpenAI API key."
 
 
 def test_practice_mode_and_back_to_the_computer_setting(store, checked):
@@ -175,15 +177,15 @@ def test_practice_mode_and_back_to_the_computer_setting(store, checked):
     assert store.db.one("SELECT api_key FROM wardens")["api_key"] == ""
     cleared = client.delete("/api/warden").json()
     assert cleared["mine"] is None and cleared["active"]["source"] == "computer"
-    assert checked == [{"provider": "openai", "model": "gpt-test", "api_key": KEY, "base_url": ""}]
+    assert checked == [{"provider": "openai", "model": "gpt-6-luna", "api_key": KEY, "base_url": ""}]
 
 
 @pytest.mark.parametrize("choice, detail", [
     ({"provider": "skynet", "model": "x"}, "Choose one of the listed AI services."),
-    ({"provider": "openai", "model": "gpt test; drop", "api_key": KEY}, "Choose a model from the list, or type its exact name."),
-    ({"provider": "openai", "model": "gpt-test", "api_key": "sk test"}, "That API key does not look right. Paste it again, without spaces."),
-    ({"provider": "compatible", "model": "llama"}, "Enter the service's API address, for example https://openrouter.ai/api/v1."),
-    ({"provider": "compatible", "model": "llama", "base_url": "ftp://files.example.com"}, "The address must start with http:// or https://."),
+    ({"provider": "openai", "model": "gpt test; drop", "api_key": KEY}, "Choose one of the listed models."),
+    ({"provider": "openai", "model": "gpt-6-luna", "api_key": "sk test"}, "That API key does not look right. Paste it again, without spaces."),
+    ({"provider": "google", "model": "gemini"}, "Choose one of the listed AI services."),
+    ({"provider": "openai", "model": "gpt-4o", "api_key": KEY}, "Choose one of the listed models."),
 ])
 def test_wrong_settings_are_explained(store, checked, choice, detail):
     response = player().put("/api/warden", json=choice)
@@ -192,43 +194,24 @@ def test_wrong_settings_are_explained(store, checked, choice, detail):
     assert checked == []
 
 
-def test_compatible_and_ollama_settings(store, checked):
+def test_only_the_three_listed_models_are_offered_and_accepted(store, checked):
     client = player()
-    compatible = client.put("/api/warden", json={"provider": "compatible", "model": "meta/llama-3:8b",
-                                                 "base_url": "https://example.com/api/v1/"})
-    assert compatible.status_code == 200, compatible.text
-    assert checked[-1] == {"provider": "openai", "model": "meta/llama-3:8b", "api_key": "not-needed",
-                           "base_url": "https://example.com/api/v1"}
-    assert compatible.json()["active"]["label"] == "OpenAI-compatible service · meta/llama-3:8b"
-    ollama = client.put("/api/warden", json={"provider": "ollama", "model": "llama3.2", "api_key": KEY})
-    assert ollama.status_code == 200, ollama.text
-    assert checked[-1] == {"provider": "ollama", "model": "llama3.2", "api_key": "", "base_url": "http://127.0.0.1:11434"}
+    listed = client.post("/api/warden/models", json={"provider": "openai"})
+    assert listed.json() == {"models": ["gpt-6-luna", "gpt-5.6-luna", "gpt-4.1-mini"]}
+    status = client.get("/api/warden").json()
+    assert [model["id"] for model in status["models"]] == ["gpt-6-luna", "gpt-5.6-luna", "gpt-4.1-mini"]
+    assert all(model["cost_per_game"] for model in status["models"])
+    assert [item["id"] for item in status["providers"]] == ["practice", "openai"]
+    for model in ("gpt-6-luna", "gpt-5.6-luna", "gpt-4.1-mini"):
+        assert save_openai(client, model=model).status_code == 200
+    assert save_openai(client, model="gpt-4o").status_code == 422
 
 
-def test_the_model_list_uses_the_saved_key_and_skips_non_chat_models(store, checked, monkeypatch):
-    seen = []
-
-    def fake_fetch(url, headers):
-        seen.append((url, headers))
-        return {"data": [{"id": "gpt-b"}, {"id": "text-embedding-3-small"}, {"id": "whisper-1"}, {"id": "gpt-a"},
-                         {"id": "gpt-image-1"}]}
-    monkeypatch.setattr(warden, "fetch", fake_fetch)
+def test_a_saved_model_that_is_no_longer_listed_falls_back_to_the_computer_setting(store, checked):
     client = player()
     save_openai(client)
-    response = client.post("/api/warden/models", json={"provider": "openai"})
-    assert response.status_code == 200, response.text
-    assert response.json() == {"models": ["gpt-a", "gpt-b"]}
-    assert seen == [("https://api.openai.com/v1/models", {"Authorization": f"Bearer {KEY}"})]
-
-
-def test_a_model_list_failure_is_explained(store, monkeypatch):
-    def unreachable(url, headers):
-        raise urllib.error.URLError("refused")
-    monkeypatch.setattr(warden, "fetch", unreachable)
-    response = player().post("/api/warden/models", json={"provider": "ollama"})
-    assert response.status_code == 400
-    assert response.json()["detail"] == ("Could not get the list of models. Could not reach the AI service. "
-                                         "Check the address and your internet connection.")
+    store.db.run("UPDATE wardens SET model = 'gpt-retired'")
+    assert client.get("/api/warden").json()["active"]["source"] == "computer"
 
 
 def test_too_many_tries_are_slowed_down(store, checked):

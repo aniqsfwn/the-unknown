@@ -67,11 +67,17 @@ The 3D game is already built into `frontend/public/unknown/`. To work on it with
 The backend tests use the practice Warden and a stand-in model, so they cost nothing and make no OpenAI calls. They write
 only to temporary folders. Every test must pass before you open a pull request.
 
-## The cost and speed report
+## The cost and latency eval
 
 `twenty/report.py` plays full games against the real model: 18 questions, 1 hint and 1 correct guess per game (19 paid
 calls). It measures how long the model takes and what it costs. It is a developer tool, and it is left out of the
 installer.
+
+The game offers only the models listed in `twenty/catalog.py`, so the costs players see stay true. To add, remove or
+re-price a model:
+- run this eval for it;
+- put its prices and measured cost per game and seconds per question in `catalog.py`;
+- update `eval-report/` and the cost table in `README.md`.
 
 1. In `.env`, set the key, the model and its prices in US dollars per **million** tokens, from OpenAI's pricing page:
 
@@ -89,7 +95,8 @@ installer.
    | `.\.venv\Scripts\python.exe -m twenty.report --runs 20` | `.venv/bin/python -m twenty.report --runs 20` |
 
 3. It saves `reports/cost_report_<date>_<time>.md` and `.csv`. `reports/` is ignored by git, so copy the two files into
-   `submission/` as `cost_report.md` and `cost_report.csv`, and update `submission/estimate.md`.
+   `eval-report/` as `cost_report_<model>.md` and `.csv`. Then update the table in `eval-report/README.md`,
+   `eval-report/estimate.md`, and the numbers in `twenty/catalog.py`.
 
 ## Building the installers
 
@@ -168,7 +175,8 @@ no Python, Node.js or Docker. Download the installer from the Release page and c
 | The practice Warden's answers | `twenty/knowledge.py` |
 | The host's prompts and the game flow (ask, guess, hint, out of questions) | `twenty/graph.py` |
 | Which model is called, and how calls are timed and counted | `twenty/llm.py`, `twenty/meter.py` |
-| A player's own choice of AI service | `twenty/warden.py`, `twenty/vault.py`, `unknown/src/ui/WardenPanel.tsx` |
+| The three models players can choose, with their prices and measured costs | `twenty/catalog.py` |
+| A player's own choice (practice mode, or their key with one of the three models) | `twenty/warden.py`, `twenty/vault.py`, `unknown/src/ui/WardenPanel.tsx` |
 | Case evidence, puzzle answers, deductions, rank | `twenty/cases.py`, `twenty/investigation.py` |
 | Accounts, sessions, the leaderboard, the database | `twenty/accounts.py`, `twenty/leaderboard.py`, `twenty/db.py` |
 | The first-run settings pop-up and the settings file | `twenty/settings.py`, `twenty/first_run.py`, the setup routes in `twenty/api.py`, `frontend/app/pages/setup.vue` |

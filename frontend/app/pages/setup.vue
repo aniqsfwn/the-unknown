@@ -114,9 +114,15 @@ const save = async (skipEmail: boolean) => {
         <p v-if="keyMessage" role="status" :class="['text-sm', keyState === 'ok' ? 'text-signal' : 'text-ember']">{{ keyMessage }}</p>
         <details class="text-sm text-ash">
           <summary class="cursor-pointer select-none hover:text-parchment">Advanced</summary>
-          <div class="mt-3">
-            <FormField v-model="model" label="Model" :maxlength="120" hint="gpt-6-luna is fast and cheap. Changing it needs a new key test." />
-          </div>
+          <label class="mt-3 block space-y-1.5">
+            <span class="block text-sm text-parchment/90">Model</span>
+            <select v-model="model" class="w-full border-b-2 border-white/15 bg-night py-2.5 text-base text-parchment focus:border-signal focus:outline-none">
+              <option v-for="item in status?.models ?? []" :key="item.id" :value="item.id">
+                {{ item.name }}: {{ costLabel(item) }}{{ item.note ? ` (${item.note.toLowerCase()})` : "" }}
+              </option>
+            </select>
+            <span class="block text-xs text-ash">Costs are averages from our 20-game test and are charged to your OpenAI account. Changing the model needs a new key test.</span>
+          </label>
         </details>
       </section>
 

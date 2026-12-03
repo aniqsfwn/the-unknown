@@ -67,9 +67,18 @@ installer.
 
 ## Your OpenAI key and what it costs
 
-The Warden uses **your own** OpenAI key, and OpenAI charges your account for each question. With the default model
-(gpt-6-luna), one full game costs about **US$0.0007** on average, less than a tenth of a cent (measured over 20 games; see
-`submission/cost_report.md`). A thousand games cost about **US$0.67**.
+The Warden uses **your own** OpenAI key, and OpenAI charges your account for each question. You choose one of three
+models; the game offers no others, so these costs are what you pay. They were measured over 20 full games per model (see
+the [cost & latency eval report](eval-report/)):
+
+| Model | Cost per game | 1,000 games | Wait per question |
+|---|---|---|---|
+| **gpt-6-luna** (default, cheapest) | about US$0.0007 | about US$0.67 | about 1.2 s |
+| gpt-5.6-luna (balanced) | about US$0.0008 | about US$0.75 | about 1.0 s |
+| gpt-4.1-mini (fastest) | about US$0.0012 | about US$1.24 | about 0.9 s |
+
+A game costs less than a fifth of a US cent on any of them. **Practice mode** (in the game's Warden menu) is free and
+needs no key, but its answers are built in rather than from an AI.
 
 - Get a key at [platform.openai.com/api-keys](https://platform.openai.com/api-keys).
 - The key is saved only on your computer and is never shown again; the game shows only its last four characters.
@@ -107,4 +116,4 @@ own protection on Windows. On Linux the settings file can be read only by you.
 
 - [DEVELOPING.md](DEVELOPING.md): run from source, tests, building the installers, branches and pull requests.
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the page, the web server and the game logic connect.
-- [submission/](submission/): the cost and speed report and our estimate.
+- [eval-report/](eval-report/): cost & latency eval report for the three models the game offers.

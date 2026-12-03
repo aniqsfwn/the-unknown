@@ -2,12 +2,11 @@ import re
 import smtplib
 import socket
 
-from twenty import llm, mailer, settings
+from twenty import catalog, llm, mailer, settings
 from twenty.accounts import EMAIL, AccountError, Limiter
 
 KEY_URL = "https://platform.openai.com/api-keys"
 KEY_MAX = 400
-MODEL_NAME = re.compile(r"[\w.:/@+-]{1,120}")
 HOST_NAME = re.compile(r"[a-zA-Z0-9.-]{3,253}")
 MAIL_SERVERS = {
     "gmail.com": ("smtp.gmail.com", 587), "googlemail.com": ("smtp.gmail.com", 587),
@@ -40,7 +39,8 @@ def status() -> dict:
         "done": settings.setup_done(),
         "key_hint": key_hint(key) if key else None,
         "key_from": "environment" if settings.from_environment("LLM_API_KEY") else "settings" if key else None,
-        "model": llm_config["model"] if llm_config["provider"] == "openai" else settings.DEFAULT_MODEL,
+        "model": llm_config["model"] if llm_config["provider"] == "openai" and catalog.allowed(llm_config["model"]) else settings.DEFAULT_MODEL,
+        "models": catalog.MODELS,
         "default_model": settings.DEFAULT_MODEL,
         "email": address or None,
         "mail_host": settings.setting("SMTP_HOST", "") or None,
@@ -68,8 +68,8 @@ def clean_key(api_key: str) -> str:
 
 def clean_model(model: str) -> str:
     model = (model or "").strip() or settings.DEFAULT_MODEL
-    if not MODEL_NAME.fullmatch(model):
-        raise SetupError("Type the model name exactly, for example gpt-6-luna.", 422)
+    if not catalog.allowed(model):
+        raise SetupError("Choose one of the listed models.", 422)
     return model
 
 

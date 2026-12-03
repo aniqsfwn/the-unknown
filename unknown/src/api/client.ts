@@ -67,7 +67,18 @@ export type WardenStatus = {
   mine: { provider: string; model: string; base_url: string; key_hint: string | null; key_lost: boolean; updated_at: string } | null;
   active: { label: string; practice: boolean; source: "you" | "computer" };
   computer: { label: string; practice: boolean };
+  models: CatalogModel[];
   providers: WardenProvider[];
+};
+
+export type CatalogModel = {
+  id: string;
+  name: string;
+  note: string;
+  input_price: number;
+  output_price: number;
+  cost_per_game: number | null;
+  seconds_per_question: number | null;
 };
 
 export type WardenChoice = { provider: string; model?: string; api_key?: string; base_url?: string };

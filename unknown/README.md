@@ -25,7 +25,12 @@ because the sign-in cookie belongs to the host name.
 
 ## The Warden's AI
 
-**The Warden** in the main menu and the pause menu picks the AI service that answers the player's questions: practice mode, Google Gemini, OpenAI, Anthropic Claude, Ollama on this computer, another OpenAI-compatible service, or this computer's setting (the key from the first-run pop-up, or `.env` for developers). The player pastes their key, presses **Find models**, picks one and presses **Save and test**; the backend sends one short test message and saves only if the service answers. While the Warden is in practice mode the main menu shows a note with a **Set up the Warden** button, and the briefing mentions it.
+**The Warden** in the main menu and the pause menu picks what answers the player's questions:
+- free practice mode;
+- the player's own OpenAI key with one of three fixed models (gpt-6-luna, gpt-5.6-luna, gpt-4.1-mini), each showing its measured cost per game from `../eval-report/`;
+- this computer's setting (the key from the first-run pop-up, or `.env` for developers).
+
+The model list is fixed on purpose, so the cost figures stay true. It lives in `twenty/catalog.py`. The backend sends one short test message and saves only if the service answers. While the Warden is in practice mode the main menu shows a note with a **Set up the Warden** button, and the briefing mentions it.
 
 If the service fails during a case, the backend answers 424, the Warden says the question was not counted, and a notice says why and where to change the setting. If it was this computer's key that OpenAI refused, the game reopens the first-run settings pop-up.
 

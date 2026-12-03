@@ -89,7 +89,7 @@ Anything else is refused: by the allow-list when running from source, and by Fas
 | `POST /api/auth/register`, `login`, `logout`, `forgot`, `reset`, `reset/check`; `GET /api/auth/me` | Accounts and sessions |
 | `PATCH /api/account/username`, `POST /api/account/password`, `GET /api/account/stats` | Profile |
 | `GET /api/leaderboard` | Leaderboard |
-| `GET`, `PUT`, `DELETE /api/warden`; `POST /api/warden/models` | A player's own choice of AI service for the Warden (optional) |
+| `GET`, `PUT`, `DELETE /api/warden`; `POST /api/warden/models` | A player's own Warden setting (optional): practice mode, or their OpenAI key with one of the three listed models |
 | `POST /api/games`, `GET /api/games`, `GET /api/games/current`, `GET /api/games/<id>` | Start, list and resume cases |
 | `POST /api/games/<id>/ask`, `guess`, `hint` | The three moves |
 | `GET /api/games/<id>/investigation`, `POST .../inspect`, `POST .../deduce`, `GET .../report` | Evidence, puzzles, deductions and the debrief |

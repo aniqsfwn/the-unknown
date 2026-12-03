@@ -104,10 +104,16 @@ def setting(name: str, default: str | None = None) -> str:
     return default
 
 
+def player_model() -> str:
+    from twenty import catalog
+    model = saved().get("LLM_MODEL", "")
+    return model if catalog.allowed(model) else DEFAULT_MODEL
+
+
 def llm_settings() -> dict:
     key = setting("LLM_API_KEY", "")
     provider = setting("LLM_PROVIDER", "openai" if key else "fake").lower()
-    model = setting("LLM_MODEL", DEFAULT_MODEL if provider == "openai" else "fake")
+    model = from_environment("LLM_MODEL") or (player_model() if provider == "openai" else "fake")
     return {"provider": provider, "model": model, "api_key": key, "base_url": setting("LLM_BASE_URL", "")}
 
 
